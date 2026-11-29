@@ -18,17 +18,17 @@ struct Monomial(Type)
 		return;
 	}
 
-	this(Type coefficient, Power[] power_list...) pure nothrow @nogc @safe
+	this(Type coefficient, Power[] power_list...) pure nothrow @safe
 	{
 		this.coefficient = coefficient;
-		this.power_list = power_list;
+		this.power_list = power_list.dup;
 		return;
 	}
 
-	this(Power[] power_list...) pure nothrow @nogc @safe
+	this(Power[] power_list...) pure nothrow @safe
 	{
 		this.coefficient = 1.0;
-		this.power_list = power_list;
+		this.power_list = power_list.dup;
 		return;
 	}
 
@@ -95,7 +95,7 @@ struct Monomial(Type)
 
 	Monomial!Type integrate(string variable) pure nothrow @safe
 	{
-		scope Monomial!Type ret;
+		Monomial!Type ret;
 		ret.power_list = this.power_list.dup;
 		ret.index(variable).exponent = this.index(variable).exponent + 1.0;
 		ret.coefficient = this.coefficient / ret.index(variable).exponent;
@@ -104,7 +104,7 @@ struct Monomial(Type)
 
 	Monomial!Type differentiate(string variable) pure nothrow @safe
 	{
-		scope Monomial!Type ret;
+		Monomial!Type ret;
 		if (this.index(variable).exponent.isClose(0.0))
 		{
 			return Monomial!Type(0.0);
@@ -137,7 +137,7 @@ struct Monomial(Type)
 	}
 }
 // helper
-Monomial!Type monomial(Type)(Type coefficient, Power[] power_list...) pure nothrow @nogc @safe
+Monomial!Type monomial(Type)(Type coefficient, Power[] power_list...) pure nothrow @safe
 {
 	return Monomial!Type(coefficient, power_list);
 }

@@ -276,7 +276,7 @@ auto join(T_1, T_2,)(in T_1 lhs, in T_2 rhs,) pure nothrow @safe
 	alias LhsTypeSeq = TemplateArgsOf!(Unqual!T_1);
 	alias RhsTypeSeq = TemplateArgsOf!(Unqual!T_2);
 	alias _SumType = NoDuplicates!(LhsTypeSeq, RhsTypeSeq);
-	scope TypedTable!(_SumType) result;
+	TypedTable!(_SumType) result;
 	static foreach (Type; _SumType)
 	{
 		static if (lhs.has_key!Type)

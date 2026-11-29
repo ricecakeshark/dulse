@@ -47,16 +47,7 @@ class EntityStore
 		return entity_list.any!(entity => this.has(entity));
 	}
 
-	typeof(this) create(TypeList...)(TypeList entity_list_list) pure nothrow @safe
-	{
-		foreach (ref entity_list; entity_list_list)
-		{
-			this.create(entity_list);
-		}
-		return this;
-	}
-
-	typeof(this) create(Entity[] out_entity_list) pure nothrow @safe
+	typeof(this) create(Entity[] out_entity_list...) pure nothrow @safe
 	{
 		foreach (ref out_entity; out_entity_list)
 		{
@@ -67,7 +58,7 @@ class EntityStore
 
 	typeof(this) create(out Entity out_entity) pure nothrow @safe
 	{
-		scope Entity entity;
+		Entity entity;
 		entity = Entity(cast(uint) this.next_id);
 		out_entity = entity;
 		// internal

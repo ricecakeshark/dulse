@@ -9,6 +9,7 @@ import core.stdcpp.type_traits;
 struct IndirectArray(Type)
 {
 	IndexList index_list;
+	size_t[] generation_list;
 	Type[] data_list;
 
 	this(Index[] index_list, Type[] data_list)
@@ -136,7 +137,7 @@ struct IndexList
 		return;
 	}
 	// self
-	@property Index[] list() pure nothrow @nogc @safe
+	@property ref Index[] list() return pure nothrow @nogc @safe
 	{
 		return this._list;
 	}
@@ -166,6 +167,12 @@ struct IndexList
 	ref typeof(this) clear() return pure nothrow @nogc @safe
 	{
 		this._list = [];
+		return this;
+	}
+
+	ref typeof(this) add()(scope Index[] indices...) pure nothrow @nogc @safe
+	{
+		this._list ~= indices;
 		return this;
 	}
 

@@ -38,9 +38,9 @@ struct InputTextState
 	}
 
 private:
-	ref typeof(this) apply(in TextEditingEvent event) return pure nothrow @nogc @safe
+	ref typeof(this) apply(in TextEditingEvent event) return pure nothrow @safe
 	{
-		this.editing = event.text;
+		this.editing = event.text.idup;
 		return this;
 	}
 
@@ -50,9 +50,9 @@ private:
 		return this;
 	}
 
-	ref typeof(this) apply(in TextInputEvent event) return pure nothrow @nogc @safe
+	ref typeof(this) apply(in TextInputEvent event) return pure nothrow @safe
 	{
-		this.input = event.text;
+		this.input = event.text.idup;
 		return this;
 	}
 }

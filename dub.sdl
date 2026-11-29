@@ -9,4 +9,4 @@ targetName "dulse"
 targetPath "build"
 importPaths "src"
 
-dflags "-preview=in"
+dflags "-preview=in" "-preview=dip1000" "-check=nullderef=safeonly"

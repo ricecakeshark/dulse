@@ -6,7 +6,7 @@ struct Variable
 {
 	string variable;
 
-	ref inout(string) name() return inout pure nothrow @nogc @safe
+	ref inout(string) name() scope return inout pure nothrow @nogc @safe
 	{
 		return this.variable;
 	}

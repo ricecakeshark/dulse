@@ -23,17 +23,17 @@ struct Power
 		return;
 	}
 
-	@property ref inout(Variable) variable() return inout pure nothrow @nogc @safe
+	@property ref inout(Variable) variable() scope return inout pure nothrow @nogc @safe
 	{
 		return this._variable;
 	}
 
-	@property ref inout(string) name() return inout pure nothrow @nogc @safe
+	@property ref inout(string) name() scope return inout pure nothrow @nogc @safe
 	{
 		return _variable.name;
 	}
 
-	@property ref inout(real) degree() return inout pure nothrow @nogc @safe
+	@property ref inout(real) degree() scope return inout pure nothrow @nogc @safe
 	{
 		return this.exponent;
 	}

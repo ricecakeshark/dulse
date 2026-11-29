@@ -209,7 +209,7 @@ struct Vector(size_t Length, Type = float)
 
 	string to_string() const pure @safe
 	{
-		scope string result_str;
+		string result_str;
 		foreach (count; 0 .. Length)
 		{
 			result_str ~= format!" %2d [%2.2f]\n"(count, this[count]);
@@ -219,7 +219,7 @@ struct Vector(size_t Length, Type = float)
 
 	R opCast(R : Matrix!(Length, Length, Type))() inout pure nothrow @nogc @safe
 	{
-		scope R temp_matrix = Matrix!(Length, Length, Type);
+		R temp_matrix = Matrix!(Length, Length, Type);
 		foreach (count; 0 .. Length)
 		{
 			temp_matrix.data[count][count] = this.data[count];
@@ -229,7 +229,7 @@ struct Vector(size_t Length, Type = float)
 
 	Vector!(DstLength, Type) extend(size_t DstLength)() const pure nothrow @nogc @safe
 	{
-		scope Vector!(DstLength, Type) ret_vec;
+		Vector!(DstLength, Type) ret_vec;
 		foreach (index; 0 .. DstLength)
 		{
 			ret_vec.data[index] = (index < Length) ? this[index] : 0.0;
@@ -239,7 +239,7 @@ struct Vector(size_t Length, Type = float)
 
 	Matrix!(Length, Length, Type) to_matrix_scale()() inout pure nothrow @nogc @safe
 	{
-		scope Matrix!(Length, Length, Type) temp_matrix;
+		Matrix!(Length, Length, Type) temp_matrix;
 		temp_matrix.indentify();
 		foreach (count; 0 .. Length)
 		{
@@ -250,7 +250,7 @@ struct Vector(size_t Length, Type = float)
 
 	Matrix!(Length, Length, Type) to_matrix_transport()() inout pure nothrow @nogc @safe
 	{
-		scope Matrix!(Length, Length, Type) temp_matrix;
+		Matrix!(Length, Length, Type) temp_matrix;
 		temp_matrix = matrix_identity();
 		foreach (count; 0 .. Length)
 		{

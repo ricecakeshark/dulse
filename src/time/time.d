@@ -15,7 +15,7 @@ struct NTime
 		return;
 	}
 
-	this(in Nullable!SysTime time) pure nothrow @nogc @safe
+	this(Nullable!SysTime time) pure nothrow @nogc @safe
 	{
 		this._time = time;
 		return;
