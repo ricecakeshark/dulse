@@ -17,7 +17,7 @@ struct ActionBinding
 		return;
 	}
 
-	ref typeof(this) handle(in InputState input_state, ref StateTable action_state)
+	ref typeof(this) handle(in InputState input_state, ref StateTable action_state) return
 	{
 		this.dlg(input_state, action_state);
 		return this;

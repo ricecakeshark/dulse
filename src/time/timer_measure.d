@@ -30,7 +30,7 @@ struct TimeMeasure
 		return this._end_time - this._begin_time;
 	}
 
-	ref typeof(this) start()
+	ref typeof(this) start() return
 	{
 		if (this._end_time.is_valid)
 		{
@@ -41,7 +41,7 @@ struct TimeMeasure
 		return this;
 	}
 
-	ref typeof(this) stop()
+	ref typeof(this) stop() return
 	{
 		if (this._begin_time.is_null)
 		{

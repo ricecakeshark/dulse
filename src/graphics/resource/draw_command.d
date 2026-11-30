@@ -9,7 +9,8 @@ struct DrawCommand
 	@property size_t size() const pure nothrow @nogc
 	{
 		return (DrawCommandIndexedIndirect.sizeof * draw_command_indexed.length)
-			+ (DrawCommandIndirect.sizeof * draw_command.length);
+			+ (
+				DrawCommandIndirect.sizeof * draw_command.length);
 	}
 
 	@property size_t size_command_indexed() const pure nothrow @nogc @safe
@@ -42,12 +43,12 @@ struct DrawCommand
 		return this.draw_command.length;
 	}
 	// data
-	@property ref DrawCommandIndexedIndirect[] command_indexed() pure nothrow @nogc
+	@property ref DrawCommandIndexedIndirect[] command_indexed() return pure nothrow @nogc
 	{
 		return this.draw_command_indexed;
 	}
 
-	@property ref DrawCommandIndirect[] command() pure nothrow @nogc
+	@property ref DrawCommandIndirect[] command() return pure nothrow @nogc
 	{
 		return this.draw_command;
 	}

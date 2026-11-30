@@ -4,7 +4,7 @@ import dulse.entity.entity;
 import std.algorithm : all, any, canFind, countUntil, swapAt;
 import std.exception : enforce;
 
-class EntityStore
+final class EntityStore
 {
 	protected uint next_id;
 	protected Entity[] entity_list;
@@ -45,6 +45,15 @@ class EntityStore
 	bool has_any(Entity[] entity_list...) pure nothrow @nogc @safe
 	{
 		return entity_list.any!(entity => this.has(entity));
+	}
+
+	typeof(this) create(TypeSeq...)(TypeSeq out_entity_list) pure nothrow @safe
+	{
+		foreach (ref out_entity; out_entity_list)
+		{
+			this.create(out_entity);
+		}
+		return this;
 	}
 
 	typeof(this) create(Entity[] out_entity_list...) pure nothrow @safe

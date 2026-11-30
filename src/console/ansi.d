@@ -18,7 +18,7 @@ struct TextWriter
 {
 	RefAppender!string text_writer;
 
-	this(ref string text) pure nothrow
+	this(return ref string text) pure nothrow
 	{
 		this.text_writer = RefAppender!string(&text);
 		return;
@@ -29,13 +29,13 @@ struct TextWriter
 		return this.text_writer[].dup;
 	}
 
-	typeof(this) text(string text) pure nothrow
+	typeof(this) text(string text) return pure nothrow
 	{
 		text_writer ~= text;
 		return this;
 	}
 
-	typeof(this) reset() pure nothrow
+	typeof(this) reset() return pure nothrow
 	{
 		this.write_seq(text_writer, SGRCode.reset);
 		return this;
@@ -83,19 +83,19 @@ struct Text
 		return text_buffer[].dup;
 	}
 
-	typeof(this) reset() pure nothrow
+	ref typeof(this) reset() return pure nothrow
 	{
 		this.write_seq(text_buffer, SGRCode.reset);
 		return this;
 	}
 
-	ref typeof(this) text(string[] str_list...)
+	ref typeof(this) text(string[] str_list...) return
 	{
 		this.text_buffer ~= str_list.join();
 		return this;
 	}
 
-	ref typeof(this) seq(SGRCode[] code_list...)
+	ref typeof(this) seq(SGRCode[] code_list...) return
 	{
 		this.write_seq(text_buffer, code_list);
 		return this;

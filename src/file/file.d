@@ -71,26 +71,26 @@ struct FileHandler
 		return timeLastModified(this._path);
 	}
 
-	@property ubyte[] data_raw()
+	@property ubyte[] data_raw() return
 	{
-		scope ubyte[] buffer;
+		ubyte[] buffer;
 		get_data_dirty(buffer);
 		return buffer;
 	}
 
-	ref typeof(this) open(in string path)
+	ref typeof(this) open(in string path) return
 	{
 		this._open(path);
 		return this;
 	}
 
-	ref typeof(this) try_lock()
+	ref typeof(this) try_lock() return
 	{
 		last_result = this.handle_substance.tryLock(LockType.readWrite);
 		return this;
 	}
 
-	ref typeof(this) unlock()
+	ref typeof(this) unlock() return
 	{
 		this.handle_substance.unlock();
 		return this;
@@ -106,15 +106,15 @@ protected:
 			debug stderr.writeln("canceled to open file", path);
 			return;
 		}
-		this.handle_substance.open(path, "r");
-		this._path = path;
+		this.handle_substance.open(path.dup, "r");
+		this._path = path.idup;
 		this._hash = get_digest().nullable;
 		return;
 	}
 
 	ubyte[16] get_digest()
 	{
-		scope File temp_file = File(this._path);
+		File temp_file = File(this._path.dup);
 		hasher_murmur.start();
 		foreach (chunk; temp_file.byChunk(4096))
 		{
