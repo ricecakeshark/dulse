@@ -1,6 +1,7 @@
 module dulse.core.container;
 
 public import dulse.core.container.box_table;
+public import dulse.core.container.indirect_array;
 public import dulse.core.container.interfaced_pool;
 public import dulse.core.container.interfaced_table;
 public import dulse.core.container.mono_pool;

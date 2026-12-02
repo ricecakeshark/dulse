@@ -1,91 +1,199 @@
-module core.container.indirect_list;
+module dulse.core.container.indirect_array;
 
-import std.algorithm : map, _remove = remove, sort, SwapStrategy;
-import std.array : array;
-import std.meta : allSatisfy;
-import std.traits : isIntegral;
-import core.stdcpp.type_traits;
+import std.algorithm : all, map, SwapStrategy;
+import algo = std.algorithm : remove, sort, uniq;
+import std.array : Appender, array;
+import std.range : iota;
+import core.internal.hash;
 
-struct IndirectArray(Type)
+struct IndirectArray(Type) if (!is(Type == Index))
 {
 	IndexList index_list;
 	size_t[] generation_list;
 	Type[] data_list;
 
-	this(Index[] index_list, Type[] data_list)
+	this(const IndexList index_list, const(Type)[] data_list) pure nothrow @safe
+	{
+		this.index_list = IndexList(index_list.list);
+		this.generation_list = new size_t[](index_list.count);
+		this.data_list = data_list.dup;
+		return;
+	}
+
+	this(const(Index)[] index_list, const(Type)[] data_list) pure nothrow @safe
 	{
 		this.index_list = IndexList(index_list);
+		this.generation_list = new size_t[](index_list.length);
+		this.data_list = data_list.dup;
+		return;
+	}
+
+	this(size_t[] index_list, Type[] data_list) pure nothrow @safe
+	{
+		this.index_list = IndexList(index_list);
+		this.generation_list = new size_t[](index_list.length);
 		this.data_list = data_list;
 		return;
 	}
 
-	this(size_t[] index_list, Type[] data_list)
+	typeof(this) dup() const scope pure nothrow @safe
 	{
-		this.index_list = IndexList(index_list);
-		this.data_list = data_list;
-		return;
+		IndirectArray!Type ret;
+		ret.index_list = this.index_list.dup;
+		ret.generation_list = this.generation_list.dup;
+		ret.data_list = this.data_list.dup;
+		return ret;
 	}
 
-	ref IndexList indices() pure nothrow @nogc @safe
+	invariant
+	{
+		assert(this.is_valid);
+	}
+	// self
+	ref inout(IndexList) indices() inout pure nothrow @nogc @safe
 	{
 		return this.index_list;
 	}
 
-	ref Type[] data() pure nothrow @nogc @safe
+	ref inout(Type[]) data() inout pure nothrow @nogc @safe
 	{
 		return this.data_list;
 	}
-
-	bool is_empty() const pure nothrow @nogc @safe
+	// property
+	@property bool is_empty() const pure nothrow @nogc @safe
 	{
 		return this.index_list.is_empty;
 	}
 
-	size_t count() const pure nothrow @nogc @safe
+	@property size_t count() const scope pure nothrow @nogc @safe
 	{
 		return this.index_list.count;
 	}
 
-	size_t count_data() pure nothrow @nogc @safe
+	@property size_t count_data() const scope pure nothrow @nogc @safe
 	{
 		return this.data_list.length;
 	}
 
+	private @property bool is_valid() const scope pure nothrow @nogc @safe
+	{
+		if (this.generation_list.length != this.data_list.length)
+		{
+			return false;
+		}
+		foreach (_index; this.index_list.list)
+		{
+			if (_index.index >= this.data_list.length)
+			{
+				return false;
+			}
+			if (_index.generation != this.generation_list[_index.index])
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private bool valid_index(const Index index) const scope pure nothrow @nogc @safe
+	{
+		return index.index < this.data_list.length
+			&& index.index < this.generation_list.length
+			&& (index.generation == this.generation_list[index.index]);
+	}
+
+	size_t toHash() const scope pure nothrow @safe
+	{
+		size_t ret = hashOf(this.count);
+		foreach (count; 0 .. this.count)
+		{
+			ret = hashOf(this.index(count), ret);
+		}
+		return ret;
+	}
+	// refer
 	Type opIndex(in size_t l_index) const pure nothrow @nogc @safe
 	{
 		return this.index(l_index);
 	}
 
-	Type opIndex(in Index index) const pure nothrow @nogc @safe
+	Type index(in size_t rel_index) const pure nothrow @nogc @safe
+	in (rel_index < index_list.count)
+	{
+		if (!valid_index(index_of(rel_index)))
+		{
+			return Type.init;
+		}
+		return this.data_list[index_list[rel_index].index];
+	}
+
+	Type opIndex(in Index index) const scope pure nothrow @nogc @safe
 	{
 		return this.index(index);
 	}
 
-	Type index(in size_t l_index) const pure nothrow @nogc @safe
-	{
-		return this.data_list[index_list[l_index].index];
-	}
-
-	Type index(in Index index) const pure nothrow @nogc @safe
+	Type index(in Index index) const scope pure nothrow @nogc @safe
 	{
 		return this.data_list[index._physical_index];
 	}
 
-	ref Index index_of(in size_t rel_index) pure nothrow @nogc @safe
+	Type[] opSlice() const pure nothrow @safe
+	{
+		return this.slice(0, this.count);
+	}
+
+	Type[] opSlice(in size_t i_1, in size_t i_2) const scope pure nothrow @safe
+	{
+		return this.slice(i_1, i_2);
+	}
+
+	Type[] slice(in size_t i_1, in size_t i_2) const scope pure nothrow @safe
+	in (i_1 <= i_2)
+	in (i_2 <= this.index_list._list.length)
+	{
+		Appender!(Type[]) ret;
+		ret.reserve(i_2 - i_1);
+		foreach (count; i_1 .. i_2)
+		{
+			if (!this.valid_index(index_of(count)))
+			{
+				continue;
+			}
+			ret ~= this.index(count);
+		}
+		return ret[];
+	}
+
+	bool opEquals(in IndirectArray!Type other) const pure nothrow @nogc @safe
+	{
+		return equal(this, other);
+	}
+
+	bool opEquals(in Type[] other) const pure nothrow @nogc @safe
+	{
+		return equal(this, other);
+	}
+
+	ref inout(Index) index_of(in size_t rel_index) inout pure nothrow @nogc @safe
 	{
 		return this.index_list.list[rel_index];
 	}
 
 	size_t opDollar() const pure nothrow @nogc @safe
 	{
-		return this.index_list.opDollar();
+		return this.index_list.count;
 	}
 
-	int opApply(scope int delegate(ref Type) dg)
+	int opApply(scope int delegate(ref Type) @safe dg) @safe
 	{
 		foreach (ref Index _index; this.index_list.list)
 		{
-			scope int result = dg(this.data_list[_index.index]);
+			scope int result;
+			if (!this.valid_index(_index))
+			{
+				continue;
+			}
+			result = dg(this.data_list[_index.index]);
 			if (result)
 			{
 				return result;
@@ -95,19 +203,53 @@ struct IndirectArray(Type)
 	}
 	// mutation
 	// 
+	Index opIndexAssign(Index value, in size_t index) pure nothrow @nogc @safe
+	{
+		this.index_list[index] = value;
+		return value;
+	}
+
 	Type opIndexAssign(Type value, in size_t index)
 	{
 		this.data_list[this.index_list[index].index] = value;
 		return value;
 	}
 
-	ref typeof(this) add(Type[] data...) pure nothrow @safe
+	ref typeof(this) clear() pure nothrow @safe
 	{
-		this.data_list ~= data;
+		this.index_list.clear();
+		return this;
+	}
+
+	typeof(this) opBinary(string op : "~")(const IndirectArray rhs) const pure nothrow @safe
+	{
+		return concat(this, rhs);
+	}
+
+	typeof(this) opBinary(string op : "~")(in Index[] indices...) const pure nothrow @safe
+	{
+		return concat(this, indices);
+	}
+
+	ref typeof(this) opOpAssign(string op : "~")(in IndirectArray rhs) pure nothrow @safe
+	{
+		this = concat(this, rhs);
+		return this;
+	}
+
+	ref typeof(this) opOpAssign(string op : "~")(in Index[] rhs) pure nothrow @safe
+	{
+		this = concat(this, rhs);
 		return this;
 	}
 
 	ref typeof(this) remove(size_t[] rm_list...) pure nothrow @safe
+	{
+		this.index_list.remove(rm_list);
+		return this;
+	}
+
+	ref typeof(this) remove_data(size_t[] rm_list...) pure nothrow @safe
 	{
 		this.index_list.remove(rm_list);
 		return this;
@@ -119,30 +261,88 @@ struct IndirectArray(Type)
 		return this;
 	}
 
+	typeof(this) sorted() pure nothrow @safe
+	{
+		typeof(this) ret = this;
+		ret.indices.sort;
+		return ret;
+	}
+
+	ref typeof(this) sort() pure nothrow @nogc @safe
+	{
+		this.index_list.sort();
+		return this;
+	}
+}
+
+bool equal(T)(in IndirectArray!T lhs, in IndirectArray!T rhs) pure nothrow @nogc @safe
+{
+	if (lhs.count != rhs.count)
+	{
+		return false;
+	}
+	return iota(lhs.count)
+		.all!((size_t i) @safe { return lhs.index(i) == rhs.index(i); });
+}
+
+bool equal(Type)(in IndirectArray!Type lhs, in Type[] rhs) pure nothrow @nogc @safe
+{
+	if (lhs.index_list.count != rhs.length)
+	{
+		return false;
+	}
+	return iota(lhs.index_list.count)
+		.all!((i) @safe { return lhs.index(i) == rhs[i]; });
+}
+
+IndirectArray!T concat(T)(const IndirectArray!T lhs, const IndirectArray!T rhs) pure nothrow @safe
+{
+	return IndirectArray!T(
+		lhs.indices.list ~ rhs.indices.list.dup
+			.map!(
+				(i) @safe { i._physical_index += lhs.count_data; return i; })
+			.array,
+		lhs.data ~ rhs.data,
+	);
+}
+
+IndirectArray!T concat(T)(in IndirectArray!T lhs, in Index[] rhs) pure nothrow @safe
+{
+	return IndirectArray!T(
+		lhs.indices.list ~ IndexList(rhs),
+		lhs.data,
+	);
 }
 
 struct IndexList
 {
 	Index[] _list;
 
-	this(Index[] index_list)
+	this(const(Index)[] index_list...) pure nothrow @safe
 	{
-		this._list = index_list;
+		this._list = index_list.dup;
 		return;
 	}
 
-	this(size_t[] index_list)
+	this(const(size_t)[] index_list...) pure nothrow @safe
 	{
 		this._list = index_list.map!(index => Index(index)).array();
 		return;
 	}
+
+	IndexList dup() const scope pure nothrow @safe
+	{
+		IndexList ret;
+		ret._list = this._list.dup;
+		return ret;
+	}
 	// self
-	@property ref Index[] list() return pure nothrow @nogc @safe
+	@property ref inout(Index[]) list() inout scope return pure nothrow @nogc @safe
 	{
 		return this._list;
 	}
 	// property
-	@property size_t count() const pure nothrow @nogc @safe
+	@property size_t count() const scope pure nothrow @nogc @safe
 	{
 		return this._list.length;
 	}
@@ -157,39 +357,103 @@ struct IndexList
 		return this._list.length == 0;
 	}
 
+	size_t toHash() const pure nothrow @safe
+	{
+		return hashOf(this._list);
+	}
+
 	// refer 
-	inout(Index) opIndex(in size_t index) inout pure nothrow @nogc @safe
+	inout(Index) opIndex(in size_t index) inout scope pure nothrow @nogc @safe
 	{
 		return this._list[index];
 	}
 
+	inout(Index) index(in size_t index) inout scope pure nothrow @nogc @safe
+	{
+		return this._list[index];
+	}
+
+	inout(Index[]) opSlice() inout pure nothrow @nogc @safe
+	{
+		return this._list[0 .. $];
+	}
+
+	inout(Index[]) opSlice(in size_t i_1, in size_t i_2) inout pure nothrow @nogc @safe
+	{
+		return this._list[i_1 .. i_2];
+	}
+
+	bool opEquals(in IndexList other) const pure nothrow @nogc @safe
+	{
+		return equal(this, other);
+	}
+
+	int opApply(scope int delegate(const Index) pure nothrow @nogc @safe dg) const scope pure nothrow @nogc @safe
+	{
+		int result = 0;
+
+		foreach (_i; 0 .. this.count)
+		{
+			result = dg(this._list[_i]);
+			if (result)
+				break;
+		}
+
+		return result;
+	}
+
 	// mutation
+	Index opIndexAssign(Index value, in size_t index) pure nothrow @nogc @safe
+	{
+		this._list[index] = value;
+		return value;
+	}
+
 	ref typeof(this) clear() return pure nothrow @nogc @safe
 	{
 		this._list = [];
 		return this;
 	}
 
-	ref typeof(this) add()(scope Index[] indices...) pure nothrow @nogc @safe
+	typeof(this) opBinary(string op : "~")(IndexList rhs) const pure nothrow @safe
 	{
-		this._list ~= indices;
+		return concat(this, rhs);
+	}
+
+	ref typeof(this) opOpAssign(string op : "~")(IndexList rhs) pure nothrow @safe
+	{
+		this = concat(this, rhs);
 		return this;
 	}
 
-	ref typeof(this) remove()(scope size_t[] indices...) pure nothrow @nogc @safe
+	typeof(this) opBinary(string op : "~")(const(Index)[] rhs...) const pure nothrow @safe
 	{
-		foreach_reverse (_index; indices.sort)
+		return concat(this, rhs);
+	}
+
+	ref typeof(this) opOpAssign(string op : "~")(const(Index)[] rhs...) pure nothrow @safe
+	{
+		this = concat(this, rhs);
+		return this;
+	}
+
+	typeof(this) remove(size_t[] indices...) pure nothrow @nogc @safe
+	in (indices.all!(i => i < this._list.length))
+	{
+		foreach_reverse (_index; indices.sort.uniq)
 		{
 			foreach (_i_2; _index .. this._list.length - 1u)
 			{
 				this._list[_i_2] = this._list[_i_2 + 1u];
 			}
-			this._list = this._list[0..$-1]; 
+			this._list = this._list[0 .. $ - 1];
 		}
 		return this;
 	}
 
 	ref typeof(this) swap(in size_t i_1, in size_t i_2) return pure nothrow @nogc @safe
+	in (i_1 < this._list.length)
+	in (i_2 < this._list.length)
 	{
 		scope Index buf;
 		buf = this._list[i_1];
@@ -197,6 +461,44 @@ struct IndexList
 		this._list[i_2] = buf;
 		return this;
 	}
+
+	typeof(this) sorted() return pure nothrow @safe
+	{
+		return IndexList(
+			this._list
+				.sort!((a, b) @safe {
+					return a._physical_index < b._physical_index;
+				}).array
+		);
+	}
+
+	ref typeof(this) sort() return pure nothrow @nogc @safe
+	{
+		this._list
+			.sort!((a, b) @safe { return a._physical_index < b._physical_index; })()
+			.save;
+		return this;
+	}
+}
+
+bool equal(in IndexList lhs, in IndexList rhs) pure nothrow @nogc @safe
+{
+	if (lhs.count != rhs.count)
+	{
+		return false;
+	}
+	return iota(lhs.count)
+		.all!(count => lhs.list[count] == rhs.list[count]);
+}
+
+IndexList concat(in IndexList lhs, in IndexList rhs) pure nothrow @safe
+{
+	return IndexList(lhs._list ~ rhs._list);
+}
+
+IndexList concat(in IndexList lhs, const(Index)[] indices...) pure nothrow @safe
+{
+	return IndexList(lhs._list ~ indices);
 }
 
 struct Index
@@ -204,7 +506,7 @@ struct Index
 	size_t _physical_index;
 	size_t _generation;
 
-	this(in size_t physical_index, in size_t generation = 0)
+	this(in size_t physical_index, in size_t generation = 0) pure nothrow @nogc @safe
 	{
 		this._physical_index = physical_index;
 		this._generation = generation;
@@ -216,11 +518,25 @@ struct Index
 		return this._physical_index;
 	}
 
-	@property size_t generation() pure nothrow @nogc @safe
+	@property inout(size_t) generation() inout pure nothrow @nogc @safe
 	{
 		return this._generation;
 	}
 
+	bool opEquals(const Index other) const scope pure nothrow @nogc @safe
+	{
+		return equal(this, other);
+	}
+
+	size_t toHash() const scope pure nothrow @nogc @safe
+	{
+		return hashOf(this.generation, hashOf(this.index));
+	}
+}
+
+bool equal(in Index lhs, in Index rhs) pure nothrow @nogc @safe
+{
+	return lhs.index == rhs.index && lhs.generation == rhs.generation;
 }
 
 unittest
@@ -233,17 +549,40 @@ unittest
 	IndirectArray!(S) indirect_list;
 	assert(indirect_list.count == 0);
 	assert(indirect_list.is_empty);
+	assert(IndirectArray!S().count == 0);
+	assert(IndirectArray!S().is_empty);
 
+	// property
+	assert(IndirectArray!S([0, 1, 2], [S(0), S(1), S(2),]).count == 3);
+	// refer
+	assert(IndirectArray!S([2, 1, 0], [S(0), S(1), S(2),])[0] == S(2));
+	assert(
+		IndirectArray!S([1u, 2, 0,], [S(2), S(0), S(1),])
+			== IndirectArray!S([2u, 0, 1,], [S(1), S(2), S(0),])
+	);
+	assert(
+		IndirectArray!S([2, 1, 0], [S(0), S(1), S(2),]) == [S(2), S(1), S(0),]
+	);
+	// mutation
+	indirect_list = IndirectArray!S([0u, 1,], [S(0), S(1),]).clear();
+	assert(indirect_list.count == 0 && indirect_list.is_empty);
+	assert(IndirectArray!S([0u, 1,], [S(3), S(1),])
+			~ IndirectArray!S([0,], [S(4)]) == [S(3), S(1), S(4),]);
+	assert(
+		IndirectArray!S([0u, 1, 2, 3, 4], [S(0), S(1), S(2), S(3), S(4)])
+			.remove(0, 2, 4)
+			== [S(1), S(3)]
+	);
 	indirect_list = IndirectArray!S([0u, 1, 2, 3], [S(0), S(1), S(2), S(3)]);
-	assert(indirect_list.count == 4);
-	assert(!indirect_list.is_empty);
+
+	assert(
+		IndirectArray!S([0u, 1, 2, 3], [S(0), S(1), S(2), S(3)])
+			.swap(0, 1)
+			.swap(2, 3)
+			== [S(1), S(0), S(3), S(2)]
+	);
+	indirect_list.sort();
 	assert(indirect_list[0] == S(0) && indirect_list[1] == S(1)
 			&& indirect_list[2] == S(2) && indirect_list[3] == S(3));
-	indirect_list.swap(0, 1)
-		.swap(2, 3);
-	assert(indirect_list[0] == S(1) && indirect_list[1] == S(0)
-			&& indirect_list[2] == S(3) && indirect_list[3] == S(2));
-	indirect_list.remove(0, 2);
-	assert(indirect_list.count == 2);
-	assert(indirect_list[0] == S(0) && indirect_list[1] == S(2));
+
 }
