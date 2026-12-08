@@ -21,7 +21,7 @@ struct ColorF
 		assert(this.alpha.isNaN == false);
 	}
 
-	this(float r, float g, float b, float a = 1.0f)
+	this(float r, float g, float b, float a = 1.0f) pure nothrow @nogc @safe
 	{
 		this.red = r;
 		this.green = g;
@@ -30,7 +30,7 @@ struct ColorF
 		return;
 	}
 
-	this(float rgb)
+	this(float rgb) pure nothrow @nogc @safe
 	{
 		this.red = rgb;
 		this.green = rgb;
@@ -39,7 +39,7 @@ struct ColorF
 		return;
 	}
 
-	this(float[4] rgba)
+	this(float[4] rgba) pure nothrow @nogc @safe
 	{
 		this.red = rgba[0];
 		this.green = rgba[1];
@@ -48,7 +48,7 @@ struct ColorF
 		return;
 	}
 
-	this(Vec4 vec)
+	this(Vec4 vec) pure nothrow @nogc @safe
 	{
 		this.red = vec[0];
 		this.green = vec[1];

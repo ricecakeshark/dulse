@@ -45,7 +45,9 @@ struct GamepadStickState
 	bool pressed;
 }
 
-GamepadState apply(ref GamepadState state, in Event[] event_list...) pure nothrow
+GamepadState apply(
+	ref GamepadState state, in Event[] event_list...
+) pure nothrow @nogc @safe
 {
 	foreach (event; event_list)
 	{
@@ -57,7 +59,9 @@ GamepadState apply(ref GamepadState state, in Event[] event_list...) pure nothro
 	return state;
 }
 
-GamepadState apply(ref GamepadState state, in Event event) pure nothrow
+GamepadState apply(
+	ref GamepadState state, in Event event
+) pure nothrow @nogc @safe
 {
 
 	switch (event.type.minor)
@@ -78,7 +82,9 @@ GamepadState apply(ref GamepadState state, in Event event) pure nothrow
 	return state;
 }
 
-GamepadState apply(ref GamepadState state, in GamepadButtonEvent button_event) pure nothrow
+GamepadState apply(
+	ref GamepadState state, in GamepadButtonEvent button_event
+) pure nothrow @nogc @safe
 {
 	if (button_event.pressed == true)
 	{
@@ -91,7 +97,9 @@ GamepadState apply(ref GamepadState state, in GamepadButtonEvent button_event) p
 	return state;
 }
 
-GamepadState apply(ref GamepadState state, in GamepadAxisEvent axis_event) pure nothrow
+GamepadState apply(
+	ref GamepadState state, in GamepadAxisEvent axis_event
+) pure nothrow @nogc @safe
 {
 	final switch (axis_event.type)
 	{

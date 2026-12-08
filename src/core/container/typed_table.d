@@ -61,7 +61,7 @@ struct TypedTable(TypeSeq...)
 
 	@property size_t count()() pure nothrow @nogc @safe
 	{
-		scope size_t sum_length;
+		size_t sum_length;
 		foreach (list; this.table)
 		{
 			sum_length += list.length;
@@ -127,8 +127,8 @@ struct TypedTable(TypeSeq...)
 	{
 		this.table[this.index_of!Type] =
 			this.table[this.index_of!Type]
-			.filter!(elm => !canFind(element_list, elm))
-			.array;
+				.filter!(elm => !canFind(element_list, elm))
+				.array;
 		return this;
 	}
 

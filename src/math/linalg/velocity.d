@@ -5,8 +5,7 @@ import core.time;
 
 alias Vel = Velocity;
 
-
-static V velocty(V:Vector!(Length,Type),size_t Length,Type = float)(
+static V velocty(V : Vector!(Length, Type), size_t Length, Type = float)(
 	in V vec,
 	in Duration dur,
 )

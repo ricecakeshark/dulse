@@ -7,23 +7,23 @@ class ResourceStore(ResourceType...)
 {
 	protected TypedTable!ResourceType pool;
 
-	this()
+	this() pure nothrow @nogc @safe
 	{
 		return;
 	}
 
-	~this()
+	~this() pure nothrow @nogc @safe
 	{
 		return;
 	}
 
-	typeof(this) register(TypeSeq...)(TypeSeq register_list)
+	typeof(this) register(TypeSeq...)(TypeSeq register_list) pure nothrow @safe
 	{
 		this.pool.append(register_list);
 		return this;
 	}
 
-	typeof(this) release(TypeSeq...)()
+	typeof(this) release(TypeSeq...)() nothrow @trusted
 	{
 		foreach (Type; NoDuplicates!TypeSeq)
 		{
@@ -41,7 +41,7 @@ class ResourceStore(ResourceType...)
 		return this;
 	}
 
-	typeof(this) release_all()
+	typeof(this) release_all() nothrow @safe
 	{
 		foreach_reverse (Type; ResourceType)
 		{

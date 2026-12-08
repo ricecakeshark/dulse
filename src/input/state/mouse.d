@@ -27,7 +27,9 @@ struct MouseButtonState
 	}
 }
 
-MouseState apply(ref MouseState state, in Event[] event_list...) pure nothrow
+MouseState apply(
+	ref MouseState state, in Event[] event_list...
+) pure nothrow @nogc @safe
 {
 	foreach (event; event_list)
 	{
@@ -39,7 +41,7 @@ MouseState apply(ref MouseState state, in Event[] event_list...) pure nothrow
 	return state;
 }
 
-MouseState apply(ref MouseState state, in Event event) pure nothrow
+MouseState apply(ref MouseState state, in Event event) pure nothrow @nogc @safe
 {
 	//scope KeyboardKeyEvent key_event = event.get!KeyboardKeyEvent;
 	switch (event.type.minor)
@@ -57,14 +59,18 @@ MouseState apply(ref MouseState state, in Event event) pure nothrow
 	return state;
 }
 
-MouseState apply(ref MouseState state, in MouseMotionEvent motion_event) pure nothrow
+MouseState apply(
+	ref MouseState state, in MouseMotionEvent motion_event
+) pure nothrow @nogc @safe
 {
 	state.pos = motion_event.pos;
 	state.rel_pos = motion_event.delta;
 	return state;
 }
 
-MouseState apply(ref MouseState state, in MouseButtonEvent button_event) pure nothrow
+MouseState apply(
+	ref MouseState state, in MouseButtonEvent button_event
+) pure nothrow @nogc @safe
 {
 	state.button[button_event.type].pressed = button_event.pressed;
 	if (button_event.pressed)

@@ -8,6 +8,7 @@ targetType "sourceLibrary"
 targetName "dulse"
 targetPath "build"
 importPaths "src"
+mainSourceFile "src/package.d"
 
 dflags "-preview=in" "-preview=dip1000" "-check=nullderef=safeonly"
 dflags "-preview=safer"
